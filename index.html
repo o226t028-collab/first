@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>廃病院からの脱出 - Escape Game</title>
+    <style>
+        body { background-color: #1a1a1a; color: #e0e0e0; font-family: sans-serif; display: flex; justify-content: center; padding: 20px; }
+        #game-container { max-width: 600px; width: 100%; background: #2a2a2a; padding: 30px; border-radius: 10px; border: 1px solid #444; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        h1 { color: #ff4444; text-align: center; font-size: 1.5rem; }
+        #text { margin-bottom: 20px; line-height: 1.6; min-height: 100px; }
+        .stats { font-size: 0.9rem; color: #aaa; margin-bottom: 15px; border-bottom: 1px solid #444; padding-bottom: 10px; }
+        .btn-container { display: grid; gap: 10px; }
+        button { background: #444; color: white; border: none; padding: 12px; border-radius: 5px; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        button:hover { background: #666; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>🏥 廃病院からの脱出</h1>
+    <div class="stats">懐中電灯：<span id="battery">100</span>% | 所持品：<span id="items">なし</span></div>
+    <div id="text">目が覚めると、あなたは不気味な病院の廊下に立っていた…。</div>
+    <div id="btn-container" class="btn-container">
+        </div>
+</div>
+
+<script>
+    let battery = 100;
+    let hasKey = false;
+    const textElement = document.getElementById('text');
+    const btnContainer = document.getElementById('btn-container');
+    const batteryElement = document.getElementById('battery');
+    const itemsElement = document.getElementById('items');
+
+    const scenes = {
+        start: {
+            text: "薄暗い廊下です。カビの臭いが漂っています。どこへ向かいますか？",
+            options: [
+                { text: "左の診察室を調べる", next: "room", cost: 10 },
+                { text: "奥のナースステーションへ", next: "desk", cost: 10 },
+                { text: "階段で地下へ降りる", next: "basement", cost: 15 }
+            ]
+        },
+        room: {
+            text: "診察室は荒らされています。机の引き出しに「古い鍵」を見つけました！",
+            onEnter: () => { hasKey = true; itemsElement.innerText = "古い鍵"; },
+            options: [
+                { text: "廊下に戻る", next: "start", cost: 5 }
+            ]
+        },
+        desk: {
+            text: "ナースステーションです。PCの明かりが不気味に点滅しています。裏口のヒント：『出口の門は地下にある』と書かれたメモを見つけた。",
+            options: [
+                { text: "廊下に戻る", next: "start", cost: 5 }
+            ]
+        },
+        basement: {
+            text: "地下は真っ暗です。大きな鉄の扉がありますが、鍵がかかっています。",
+            options: [
+                { text: "鍵を使って開ける", next: "exit", condition: () => hasKey },
+                { text: "一度上に戻る", next: "start", cost: 5 }
+            ]
+        },
+        exit: {
+            text: "おめでとう！鍵が合いました。あなたは冷たい夜風を感じながら、無事に病院から脱出しました。",
+            options: [{ text: "もう一度遊ぶ", next: "reset" }]
+        },
+        gameover: {
+            text: "懐中電灯の電池が切れた…。暗闇の中で何かが近づいてくる音がする…。",
+            options: [{ text: "リトライ", next: "reset" }]
+        }
+    };
+
+    function updateScene(sceneKey) {
+        if (sceneKey === 'reset') {
+            battery = 100; hasKey = false;
+            itemsElement.innerText = "なし";
+            sceneKey = 'start';
+        }
+
+        const scene = scenes[sceneKey];
+        textElement.innerText = scene.text;
+        btnContainer.innerHTML = '';
+
+        if (scene.onEnter) scene.onEnter();
+
+        scene.options.forEach(opt => {
+            if (opt.condition && !opt.condition()) return;
+            
+            const btn = document.createElement('button');
+            btn.innerText = opt.text;
+            btn.onclick = () => {
+                if (opt.cost) {
+                    battery -= opt.cost;
+                    batteryElement.innerText = Math.max(0, battery);
+                }
+                if (battery <= 0 && opt.next !== 'exit') {
+                    updateScene('gameover');
+                } else {
+                    updateScene(opt.next);
+                }
+            };
+            btnContainer.appendChild(btn);
+        });
+    }
+
+    // 初回起動
+    updateScene('start');
+</script>
+
+</body>
+</html>
